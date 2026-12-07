@@ -11,14 +11,28 @@ export async function sendMail(to: string, subject: string, text: string) {
     await writeFile(`.email-outbox/${randomUUID()}.json`, JSON.stringify({ to, subject, text }), { mode: 0o600 });
     return;
   }
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.MAIL_FROM;
-  if (!apiKey || !from) throw new Error("Email delivery is unavailable.");
-  const result = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to, subject, text }),
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!result.ok) throw new Error("Email delivery failed.");
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.MAIL_FROM?.trim();
+  if (!apiKey || !from) {
+    console.error("[email] Resend configuration is missing.", {
+      hasApiKey: Boolean(apiKey), hasSender: Boolean(from),
+    });
+    throw new Error("Email delivery is unavailable.");
+  }
+  let result: Response;
+  try {
+    result = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to, subject, text }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    console.error("[email] Could not reach Resend.");
+    throw new Error("Email delivery failed.");
+  }
+  if (!result.ok) {
+    console.error("[email] Resend rejected the request.", { status: result.status });
+    throw new Error("Email delivery failed.");
+  }
 }

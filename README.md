@@ -8,18 +8,26 @@ Use Node.js 22 or later, pnpm 12 and a PostgreSQL database. Use the pnpm version
 
 ```sh
 pnpm install --frozen-lockfile
-cp .env.example .env.local
 openssl rand -base64 48
 ```
 
-Set `BETTER_AUTH_SECRET` to the generated value, `BETTER_AUTH_URL` to your app origin and `DATABASE_URL` to the PostgreSQL connection string. For local development, set `LOCAL_EMAIL_OUTBOX=1` to write verification, password reset and workspace invitation email to the gitignored `.email-outbox/` directory. Real delivery uses `RESEND_API_KEY` and a verified `MAIL_FROM` sender.
+Use [`.env.schema`](.env.schema) as the configuration reference. In a gitignored `.env.local`, set `BETTER_AUTH_SECRET` to the generated value and `DATABASE_URL` to your development PostgreSQL connection string. `BETTER_AUTH_URL` defaults to `http://localhost:3000` in development. The local outbox is enabled by default for development and writes verification, password reset and workspace invitation emails to `.email-outbox/`. To send real email locally, set `LOCAL_EMAIL_OUTBOX=0`, `RESEND_API_KEY` and a verified `MAIL_FROM` sender.
 
 ```sh
+pnpm env:check
 pnpm db:migrate
 pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). Verify your email, create a workspace and create a draft event. Workspace invitees use the link in their invitation email. Guest invitations can be copied from the guest list.
+
+### Secrets and Codex
+
+Next.js loads Varlock automatically. The migration and seed scripts use `varlock run`. Use `pnpm env:check` for a redacted validation report and to regenerate the TypeScript declarations in `env.d.ts`. Use `pnpm exec varlock scan --staged` to check staged files for secret values.
+
+For device-local encryption, run `pnpm exec varlock encrypt --file .env.local` from your terminal. Keep that file gitignored. Varlock decrypts supported values when the app or database scripts start. [Varlock local encryption](https://varlock.dev/guides/local-encryption/)
+
+The repository includes the Varlock skill for Codex. Codex can use its existing sign-in. If you use API-key-based Codex automation, manage its credentials separately from Gathero's application secrets. [Varlock Codex guide](https://varlock.dev/guides/ai-tools/codex/)
 
 To seed two development organisations, set `ALLOW_DEVELOPMENT_SEED=1` and a `SEED_PASSWORD` of at least 12 characters in `.env.local`, then run `pnpm db:seed`. Sign in as one of the following accounts with that password.
 
@@ -52,6 +60,9 @@ Set `PLAYWRIGHT_CHANNEL=chrome` to use a system Chrome install. Leave `E2E_BASE_
 
 1. Create a Neon database and choose a Vercel region near the database. Use a pooled connection string with TLS verification for the app. An unpooled Neon connection is also supported for migrations.
 2. Create a Vercel project from the repository using the Next.js preset and Node.js 22 or later. Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `RESEND_API_KEY` and `MAIL_FROM` in the target environment. Use an HTTPS origin and a verified sender. Keep production email and database credentials separate from previews.
+   Generate a deployment encryption key with `pnpm exec varlock generate-key` and configure `_VARLOCK_ENV_KEY` in each Vercel environment you deploy. The key must be available at build and runtime. Varlock validates and encrypts the resolved environment during the Vercel build. Redeploy after changing secrets. [Varlock encrypted deployments](https://varlock.dev/guides/encrypted-deployments/)
+
+   Vercel project variables supply the secrets directly. An OIDC plugin is only needed if a separate supported secret provider supplies them. [Varlock Vercel OIDC guide](https://varlock.dev/guides/oidc/#vercel)
 3. Run `pnpm db:migrate` as a release step using the target database credentials. Deploy the matching application revision after the migration succeeds. Each Vercel function instance uses a small pool and PostgreSQL transactions for reservations.
 4. Register and verify the first platform operator. Grant the platform role through a privileged database connection.
 

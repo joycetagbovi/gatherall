@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "skills": {
     "frontend-design": {
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
@@ -6,7 +7,12 @@
       "skillPath": "skills/frontend-design/SKILL.md",
       "source": "anthropics/skills",
       "sourceType": "github"
+    },
+    "varlock": {
+      "source": "dmno-dev/varlock",
+      "sourceType": "github",
+      "skillPath": "skills/varlock/SKILL.md",
+      "computedHash": "dd6f7de5155f31c602c7b92361f832e32e12cb632feaadd0c0022740d0e5da5b"
     }
-  },
-  "version": 2
+  }
 }

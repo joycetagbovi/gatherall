@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { varlockNextConfigPlugin } from "@varlock/nextjs-integration/plugin";
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -18,4 +19,4 @@ const config: NextConfig = {
     ];
   },
 };
-export default config;
+export default varlockNextConfigPlugin()(config);

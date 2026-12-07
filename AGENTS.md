@@ -15,3 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Environment variables
+
+Use `.env.schema` for variable names, defaults and validation. Run `pnpm env:check` for Varlock's redacted agent output. Use the existing Next.js and database scripts to load values. Do not open gitignored env files, reveal secrets, or dump the process environment.

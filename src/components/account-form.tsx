@@ -45,8 +45,14 @@ export function AccountForm({ mode, next, token }: { mode: Mode; next: string; t
     if (mode !== "reset-password" && !emailSchema.safeParse(email).success) return { error: "Enter a valid email address." };
     try {
       if (operation === "resend") {
-        await authClient.sendVerificationEmail({ email, callbackURL: next });
-        return { success: "Check your inbox for a verification link." };
+        const { error } = await authClient.sendVerificationEmail({ email, callbackURL: next });
+        if (error) return {
+          error: error.status === 429
+            ? "Too many requests. Wait a minute before trying again."
+            : "Unable to send a verification email. Please try again.",
+          resend: true,
+        };
+        return { success: "If your email address still needs verification, check your inbox for a link.", resend: true };
       }
       if (mode === "register") {
         const name = String(data.get("name") ?? "").trim();

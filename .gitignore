@@ -2,7 +2,8 @@ node_modules/
 .pnpm-store/
 .next/
 .env*
-!.env.example
+!.env.schema
+/env.d.ts
 playwright-report/
 test-results/
 *.tsbuildinfo
