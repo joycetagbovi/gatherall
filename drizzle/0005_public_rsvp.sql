@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "public_rsvp" boolean DEFAULT false NOT NULL;

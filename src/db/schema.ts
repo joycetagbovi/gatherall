@@ -40,6 +40,7 @@ export const events = pgTable("events", {
   instructions: text("instructions").notNull().default(""),
   capacity: integer("capacity"),
   seating: boolean("seating").notNull().default(false),
+  publicRsvp: boolean("public_rsvp").notNull().default(false),
   status: eventStatus("status").notNull().default("draft"),
   archivedAt: stamp("archived_at"),
   publishedAt: stamp("published_at"),

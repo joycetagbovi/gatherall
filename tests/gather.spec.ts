@@ -44,7 +44,6 @@ test("an organiser publishes an event, imports guests, accepts an RSVP and verif
   await expect(page).toHaveURL("/onboarding");
   await organization(page, "Oak Foundation", org);
   await page.getByLabel("Event name").fill("Annual Dinner");
-  await page.getByLabel("Event slug").fill("annual-dinner");
   const future = (days: number) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 16);
   await page.getByLabel("Start date and time").fill(future(10));
   await page.getByLabel("RSVP deadline").fill(future(5));
@@ -52,6 +51,10 @@ test("an organiser publishes an event, imports guests, accepts an RSVP and verif
   await page.getByLabel("Enable dinner table selection").check();
   await page.getByRole("button", { name: "Create event" }).click();
   await expect(page.getByRole("heading", { name: "Annual Dinner" })).toBeVisible();
+  const publicUrl = await page.getByRole("textbox", { name: "Event URL" }).inputValue();
+  const publicPath = new URL(publicUrl).pathname;
+  expect(publicPath).toMatch(/\/annual-dinner-[a-f0-9]{20}$/);
+  expect((await page.request.get(publicUrl)).status()).toBe(404);
   await page.getByRole("button", { name: "Publish event" }).click();
   await expect(page.getByRole("link", { name: "Public event link" })).toBeVisible();
   const eventPath = new URL(page.url()).pathname;
@@ -75,7 +78,7 @@ test("an organiser publishes an event, imports guests, accepts an RSVP and verif
   const guest = await guestContext.newPage();
   await guest.goto(link);
   await expect(guest.getByText("Will you attend, Sana Guest?")).toBeVisible();
-  await expect(guest).toHaveURL(/\/annual-dinner$/);
+  await expect(guest).toHaveURL(publicUrl);
   await guest.getByRole("radio", { name: "I’ll attend" }).check();
   await guest.getByRole("radio", { name: /Orchid/ }).check();
   await guest.getByRole("button", { name: "Submit RSVP" }).click();
@@ -91,7 +94,7 @@ test("an organiser publishes an event, imports guests, accepts an RSVP and verif
   const [download] = await Promise.all([
     page.waitForEvent("download"), page.getByRole("link", { name: "Confirmed attendance" }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("annual-dinner-confirmed.csv");
+  expect(download.suggestedFilename()).toBe(publicPath.split("/").at(-1) + "-confirmed.csv");
   expect(await readFile((await download.path())!, "utf8")).toContain("Sana Guest");
   await guest.getByRole("button", { name: "Cancel my RSVP" }).click();
   await expect(guest.getByText("Cancelled", { exact: true })).toBeVisible();
@@ -101,6 +104,21 @@ test("an organiser publishes an event, imports guests, accepts an RSVP and verif
   await guest.getByRole("button", { name: "Submit RSVP" }).click();
   await expect(guest.getByText("Declined", { exact: true })).toBeVisible();
   await guestContext.close();
+
+  const publicContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const publicGuest = await publicContext.newPage();
+  await publicGuest.goto(publicUrl);
+  await publicGuest.getByLabel("Full name").fill("Public Guest");
+  await publicGuest.getByRole("radio", { name: "I’ll attend" }).check();
+  await publicGuest.getByRole("radio", { name: /Orchid/ }).check();
+  await publicGuest.getByRole("button", { name: "Submit RSVP" }).click();
+  await expect(publicGuest.getByText("Dinner table: Orchid")).toBeVisible();
+  await publicGuest.reload();
+  await expect(publicGuest.getByText("RSVP for Public Guest")).toBeVisible();
+  await publicContext.close();
+
+  await page.goto(eventPath + "/responses");
+  await expect(page.getByRole("row").filter({ hasText: "Public Guest" })).toContainText("confirmed");
 
   await page.getByRole("link", { name: "Team members", exact: true }).click();
   await page.getByLabel("Email address").fill(managerEmail);

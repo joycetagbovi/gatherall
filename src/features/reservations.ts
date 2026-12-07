@@ -5,7 +5,7 @@ import { AppError } from "@/lib/errors";
 import { currentEventGrants, lockEvent, log, scoped, type Scope, type StaffActor } from "./access";
 
 export type ResponseInput = { status: "pending" | "confirmed" | "declined" | "cancelled"; tableId: string | null };
-type Actor = (StaffActor & { guestId: string }) | { tokenHash: string };
+type Actor = (StaffActor & { guestId: string }) | { tokenHash: string; publicName?: string };
 
 export async function saveResponse(scope: Scope, input: ResponseInput, actor: Actor) {
   return db.transaction(async (tx) => {
@@ -18,8 +18,16 @@ export async function saveResponse(scope: Scope, input: ResponseInput, actor: Ac
     if (event.status === "cancelled" || event.archivedAt || (!organizer && (event.status !== "published" || event.deadline <= now))) {
       throw new AppError("RSVP submissions are closed.");
     }
-    const [guest] = await tx.select({ id: guests.id }).from(guests).where(and(scoped(guests, scope),
+    const publicName = organizer ? undefined : actor.publicName;
+    if (publicName && !event.publicRsvp) throw new AppError("This event requires a personal invitation.");
+    let [guest] = await tx.select({ id: guests.id, expiresAt: guests.tokenExpiresAt }).from(guests).where(and(scoped(guests, scope),
       organizer ? eq(guests.id, actor.guestId) : and(eq(guests.tokenHash, actor.tokenHash), isNull(guests.revokedAt), gt(guests.tokenExpiresAt, now))));
+    if (!guest && !organizer && publicName) {
+      const expiresAt = new Date((event.endsAt ?? event.startsAt).getTime() + 7 * 86400000);
+      [guest] = await tx.insert(guests).values({
+        ...scope, name: publicName, tokenHash: actor.tokenHash, tokenExpiresAt: expiresAt,
+      }).returning({ id: guests.id, expiresAt: guests.tokenExpiresAt });
+    }
     if (!guest) throw new AppError("This invitation is unavailable.");
     const where = and(scoped(responses, scope), eq(responses.guestId, guest.id));
     const [current] = await tx.select().from(responses).where(where);
@@ -27,7 +35,7 @@ export async function saveResponse(scope: Scope, input: ResponseInput, actor: Ac
     const keepCurrentTable = (organizer && !grants.includes("tables")) || (!organizer && !event.seating && !input.tableId);
     const tableId = input.status === "confirmed" ? (keepCurrentTable ? current?.tableId ?? null : input.tableId) : null;
     if (!organizer && event.seating && input.status === "confirmed" && !tableId) throw new AppError("Choose a dinner table to confirm attendance.");
-    if (current?.status === input.status && current.tableId === tableId) return current;
+    if (current?.status === input.status && current.tableId === tableId) return { ...current, expiresAt: guest.expiresAt };
     if (!organizer && input.status === "cancelled" && current?.status !== "confirmed") throw new AppError("There is no confirmed RSVP to cancel.");
     if (input.status === "confirmed" && current?.status !== "confirmed" && event.capacity !== null) {
       const [{ total }] = await tx.select({ total: count() }).from(responses)
@@ -46,7 +54,7 @@ export async function saveResponse(scope: Scope, input: ResponseInput, actor: Ac
       .onConflictDoUpdate({ target: [responses.organizationId, responses.eventId, responses.guestId], set: values }).returning();
     await log(tx, scope.organizationId, organizer ? "Attendance updated by staff" : "Guest RSVP updated", "rsvp",
       { userId: organizer ? actor.userId : undefined, eventId: scope.eventId, resourceId: guest.id });
-    return result;
+    return { ...result, expiresAt: guest.expiresAt };
   });
 }
 export async function tableOccupancy(tx: Transaction, scope: Scope, tableId: string, excludeGuest?: string) {

@@ -8,8 +8,10 @@ import { Badge, Card } from "@/components/ui";
 import { attendanceLimitReached, publicEventPresentation, publicGuest, rsvpOpen } from "@/features/public-rsvp";
 import { seating } from "@/features/reservations";
 import { guestResponse } from "@/features/rsvp-actions";
-import { rsvpCookie } from "@/features/tokens";
+import { submitPublicResponse } from "@/features/public-response";
+import { makeToken, rsvpCookie } from "@/features/tokens";
 import { formatDate } from "@/lib/dates";
+import type { FormState } from "@/lib/errors";
 
 export const metadata = { title: "Event invitation", robots: { index: false, follow: false } };
 export default async function PublicPage({ params, searchParams }: { params: Promise<{ orgSlug: string; eventSlug: string }>; searchParams: Promise<{ invitation?: string }> }) {
@@ -21,14 +23,21 @@ export default async function PublicPage({ params, searchParams }: { params: Pro
   const token = (await cookies()).get(rsvpCookie(event.id))?.value;
   const guest = token ? await publicGuest(scope, token) : null;
   const open = rsvpOpen(event);
+  const publicSignup = open && event.publicRsvp && !guest;
   const [tables, fullyBooked] = await Promise.all([
-    guest && open && event.seating ? seating(scope) : [],
-    guest && open && guest.status !== "confirmed" ? attendanceLimitReached(scope, event.capacity) : false,
+    open && event.seating && (guest || publicSignup) ? seating(scope) : [],
+    open && (guest || publicSignup) && guest?.status !== "confirmed" ? attendanceLimitReached(scope, event.capacity) : false,
   ]);
   const closedMessage = event.status === "published" && event.deadline <= new Date()
     ? "The RSVP deadline has passed. Contact the organiser to request a change." : "RSVP submissions are closed.";
   const query = await searchParams;
   const action = guestResponse.bind(null, orgSlug, eventSlug);
+  const publicToken = publicSignup ? makeToken() : "";
+  const eventId = event.id;
+  async function submitFromLink(_: FormState, data: FormData) {
+    "use server";
+    return submitPublicResponse(orgSlug, eventSlug, eventId, publicToken, data);
+  }
   const form = guest && open && <RsvpForm key={`${guest.id}-${guest.status}-${guest.tableId}`} action={action} name={guest.name}
     status={guest.status} tableId={guest.tableId} tables={tables} seating={event.seating} fullyBooked={fullyBooked}/>;
   return <main id="main"><EventInvitation {...current}>
@@ -45,7 +54,12 @@ export default async function PublicPage({ params, searchParams }: { params: Pro
         {open ? <>{guest.status && guest.status !== "pending" ? <details><summary className="py-2 text-sm font-semibold text-brand">Update your response</summary><div className="mt-4">{form}</div></details> : form}
           {guest.status === "confirmed" && <ActionForm className="mt-4" action={action} submit="Cancel my RSVP" variant="outline"><input name="status" value="cancelled" type="hidden" /></ActionForm>}</>
           : <p className="text-sm text-muted">{closedMessage}</p>}
-      </> : <p className="text-sm text-muted">{open ? "Open the personal link in your invitation to RSVP." : closedMessage}</p>}
+      </> : publicSignup ? <section aria-labelledby="public-rsvp-heading">
+        <h2 id="public-rsvp-heading" className="mb-4 font-display text-2xl tracking-tight">RSVP to this event</h2>
+        <RsvpForm action={submitFromLink} tables={tables.filter(table => table.status === "available")}
+          seating={event.seating} fullyBooked={fullyBooked} />
+        <p className="mt-4 text-xs text-muted">Use this browser to update your response later.</p>
+      </section> : <p className="text-sm text-muted">{open ? "Open the personal link in your invitation to RSVP." : closedMessage}</p>}
     </Card></div>
   </EventInvitation></main>;
 }

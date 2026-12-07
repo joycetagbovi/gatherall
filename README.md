@@ -1,6 +1,6 @@
 # Gathero
 
-Gathero is a multi-tenant event invitation, RSVP and dinner seating application. Organisations manage their own events and staff while guests respond through personal invitation links. See [the architecture and implementation plan](ARCHITECTURE.md) for the data model, permissions and workflows.
+Gathero is a multi-tenant event invitation, RSVP and dinner seating application. Organisations manage their own events and staff while guests respond through public event links or personal invitations. See [the architecture and implementation plan](ARCHITECTURE.md) for the data model, permissions and workflows.
 
 ## Local setup
 
@@ -77,7 +77,9 @@ Set `PLAYWRIGHT_CHANNEL=chrome` to use a system Chrome install. Leave `E2E_BASE_
 
 ## Operational behavior
 
-- Generated guest links pass the token in a browser URL fragment. The app exchanges it for an event-scoped HttpOnly cookie. The compatibility path containing a token also redirects without the token. Configure any external log drains to redact this compatibility route.
+- New events display their shareable URL as soon as the draft is created. Guests can use it after the event is published. Enable or disable **Allow RSVPs from the public event link** in event settings. Events created before this feature start with the option disabled.
+- Guests who RSVP from a public event link enter their name and can return in the same browser to update their response. A confirmed RSVP reserves one place at the chosen table when dinner table selection is enabled.
+- Generated personal invitation links pass the token in a browser URL fragment. The app exchanges it for an event-scoped HttpOnly cookie. The compatibility path containing a token also redirects without the token. Configure any external log drains to redact this compatibility route.
 - Links expire seven days after the scheduled event ends, or seven days after it starts when an end time is absent. Reissuing or revoking a link invalidates the previous token. Workspace or event slug changes require sharing updated URLs.
 - Public updates stop at the RSVP deadline. Organisers can record staff-assisted updates after it, subject to attendance and table capacity, until an event is cancelled or archived. Restricted tables are available through staff assignment.
 - Event schedules and deadlines are interpreted in the configured IANA timezone. The editor asks for a different time when a local time repeats or is skipped during a daylight-saving transition.

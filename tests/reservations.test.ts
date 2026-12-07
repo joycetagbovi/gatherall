@@ -87,6 +87,24 @@ describe.skipIf(!process.env.DATABASE_URL)("PostgreSQL tenant and reservation in
     expect(rows.find((row) => row.guestId === people[winner])?.tableId).toBeNull();
     await expect(saveResponse(scope(), { status: "confirmed", tableId: tables[2] }, guestActor(2))).rejects.toThrow("unavailable");
   });
+  it("allows public responses only when enabled and leaves no guest after a failed reservation", async () => {
+    const token = makeToken();
+    const actor = { tokenHash: digest(token), publicName: "Public guest" };
+    const decline = { status: "declined", tableId: null } as const;
+    await expect(saveResponse(scope(), decline, actor)).rejects.toThrow("personal invitation");
+    await db.update(events).set({ publicRsvp: true }).where(eq(events.id, eventId));
+    try {
+      await expect(saveResponse(scope(), { status: "confirmed", tableId: tables[2] }, actor)).rejects.toThrow("unavailable");
+      await expect(publicGuest(scope(), token)).resolves.toBeNull();
+      const saved = await saveResponse(scope(), decline, actor);
+      const retried = await saveResponse(scope(), decline, actor);
+      expect(retried.id).toBe(saved.id);
+      await expect(publicGuest(scope(), token)).resolves.toMatchObject({ name: actor.publicName, status: "declined" });
+    } finally {
+      await db.delete(guests).where(and(scoped(guests, scope()), eq(guests.tokenHash, actor.tokenHash)));
+      await db.update(events).set({ publicRsvp: false }).where(eq(events.id, eventId));
+    }
+  });
   it("enforces attendance limits, expiry, revocation, deadline and suspension", async () => {
     await db.update(events).set({ capacity: 1 }).where(eq(events.id, eventId));
     await expect(saveResponse(scope(), { status: "confirmed", tableId: tables[1] }, guestActor(2))).rejects.toThrow("attendance limit");

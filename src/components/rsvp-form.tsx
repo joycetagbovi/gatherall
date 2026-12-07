@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, CircleHelp } from "lucide-react";
-import { ActionForm } from "./forms";
+import { ActionForm, Field } from "./forms";
 import type { Action } from "./forms";
 import { Badge, cn } from "./ui";
 
@@ -26,15 +26,18 @@ export function SeatDiagram({ capacity, occupied, shape }: Pick<Table, "capacity
   </div>;
 }
 export function RsvpForm({ action, name, status, tableId, tables, seating, fullyBooked }: {
-  action: Action; name: string; status?: string | null; tableId?: string | null; tables: Table[]; seating: boolean; fullyBooked: boolean;
+  action: Action; name?: string; status?: string | null; tableId?: string | null; tables: Table[]; seating: boolean; fullyBooked: boolean;
 }) {
   const [choice, setChoice] = useState(status === "confirmed" ? "confirmed" : status === "declined" ? "declined" : "");
   const [selected, setSelected] = useState(tableId ?? "");
+  const [publicName, setPublicName] = useState("");
   const selectedTable = tables.find((table) => table.id === selected);
   return <ActionForm action={action} submit="Submit RSVP" className="space-y-5" submitDisabled={choice === "confirmed" && seating && !selected}>
     <input name="status" type="hidden" value={choice} />
     <input name="tableId" type="hidden" value={choice === "confirmed" && seating ? selected : ""} />
-    <fieldset className="space-y-3"><legend className="mb-2 font-semibold">Will you attend, {name}?</legend>
+    {!name && <Field label="Full name" name="name" autoComplete="name" required maxLength={150}
+      value={publicName} onChange={event => setPublicName(event.target.value)} />}
+    <fieldset className="space-y-3"><legend className="mb-2 font-semibold">{name ? `Will you attend, ${name}?` : "Will you attend?"}</legend>
       {fullyBooked && <p className="text-sm text-muted">This event is fully booked. Contact the organiser about availability.</p>}
       <div className="flex flex-wrap gap-2">{[{ value: "confirmed", label: "I’ll attend" }, { value: "declined", label: "I can’t attend" }].map(({ value, label }) =>
         <label key={value} className={cn("cursor-pointer rounded-lg border has-disabled:cursor-default has-disabled:opacity-65 px-4 py-2.5 text-sm font-medium", choice === value ? "border-brand bg-tint" : "border-line bg-surface")}>

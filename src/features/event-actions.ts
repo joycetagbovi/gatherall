@@ -14,11 +14,11 @@ import { assertActive, currentRole, eventKey, isLeadership, lockEvent, log, perm
 
 const optionalNumber = z.union([z.literal(""), z.coerce.number().int().min(1).max(100000)]).transform((value) => value === "" ? null : value);
 const eventInput = z.object({
-  name: z.string().trim().min(2).max(150), slug, type: z.string().trim().min(1).max(60), timezone,
+  name: z.string().trim().min(2).max(150), slug: z.union([z.literal(""), slug]), type: z.string().trim().min(1).max(60), timezone,
   description: z.string().trim().max(5000), banner: imageUrl, color: z.union([z.literal(""), color]).transform((value) => value || null),
   startsAt: z.string(), endsAt: z.string(), deadline: z.string(), venue: z.string().trim().min(1).max(200),
   location: z.string().trim().max(300), dressCode: z.string().trim().max(150), instructions: z.string().trim().max(3000),
-  capacity: optionalNumber, seating: z.literal("on").optional().transform(Boolean),
+  capacity: optionalNumber, publicRsvp: z.literal("on").optional().transform(Boolean), seating: z.literal("on").optional().transform(Boolean),
 });
 function eventValues(data: FormData) {
   const input = eventInput.parse(Object.fromEntries(data));
@@ -36,7 +36,9 @@ export async function createEvent(orgSlug: string, _: FormState, data: FormData)
     id = await db.transaction(async (tx) => {
       await assertActive(tx, tenant.org.id);
       if (!isLeadership(await currentRole(tx, tenant.org.id, staffActor(tenant)))) throw new AppError("You cannot create events in this workspace.");
-      const [event] = await tx.insert(events).values({ ...values, organizationId: tenant.org.id, createdBy: tenant.user.id }).returning({ id: events.id });
+      const prefix = values.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 45).replace(/^-+|-+$/g, "") || "event";
+      const eventSlug = values.slug || `${prefix}-${randomBytes(10).toString("hex")}`;
+      const [event] = await tx.insert(events).values({ ...values, slug: eventSlug, organizationId: tenant.org.id, createdBy: tenant.user.id }).returning({ id: events.id });
       await log(tx, tenant.org.id, "Event created", "event", { userId: tenant.user.id, eventId: event.id });
       return event.id;
     });
@@ -48,12 +50,12 @@ export async function editEvent(orgSlug: string, eventId: string, _: FormState, 
   try {
     const values = eventValues(data);
     await db.transaction(async (tx) => {
-      await lockEvent(tx, ctx.scope, { actor: staffActor(ctx), permission: "event" });
+      const event = await lockEvent(tx, ctx.scope, { actor: staffActor(ctx), permission: "event" });
       if (values.capacity !== null) {
         const [{ total }] = await tx.select({ total: count() }).from(responses).where(and(scoped(responses, ctx.scope), eq(responses.status, "confirmed")));
         if (total > values.capacity) throw new AppError("Capacity cannot be lower than confirmed attendance.");
       }
-      await tx.update(events).set({ ...values, updatedAt: new Date() }).where(eventKey(ctx.scope));
+      await tx.update(events).set({ ...values, slug: values.slug || event.slug, updatedAt: new Date() }).where(eventKey(ctx.scope));
       await log(tx, ctx.org.id, "Event settings updated", "event", { userId: ctx.user.id, eventId });
     });
     revalidatePath(`/dashboard/${orgSlug}`, "layout");

@@ -34,7 +34,7 @@ export async function publicEventPresentation(orgSlug: string, eventSlug: string
         capacity: events.capacity, id: events.id, name: events.name, type: events.type, description: events.description, banner: events.banner,
         color: events.color, startsAt: events.startsAt, timezone: events.timezone, venue: events.venue,
         location: events.location, deadline: events.deadline, dressCode: events.dressCode, instructions: events.instructions,
-        status: events.status, seating: events.seating, archivedAt: events.archivedAt,
+        status: events.status, seating: events.seating, publicRsvp: events.publicRsvp, archivedAt: events.archivedAt,
       },
       org: { id: organization.id, name: organization.name, logo: organization.logo },
       branding: { color: settings.color, contact: settings.contact },
@@ -48,7 +48,7 @@ export async function publicEventPresentation(orgSlug: string, eventSlug: string
   type Event = typeof events.$inferSelect;
   type Presentation = {
     event: Pick<Event, "capacity" | "id" | "name" | "type" | "description" | "banner" | "color" | "startsAt" | "timezone" |
-      "venue" | "location" | "deadline" | "dressCode" | "instructions" | "status" | "seating" | "archivedAt">;
+      "venue" | "location" | "deadline" | "dressCode" | "instructions" | "status" | "seating" | "publicRsvp" | "archivedAt">;
     org: Pick<typeof organization.$inferSelect, "id" | "name" | "logo">;
     branding: Pick<typeof settings.$inferSelect, "color" | "contact"> | null;
   };
