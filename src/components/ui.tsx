@@ -3,7 +3,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { cva } from "class-variance-authority";
 import Link from "next/link";
-import { Aperture } from "lucide-react";
+import Image from "next/image";
 
 export function cn(...values: ClassValue[]) {
   return twMerge(clsx(values));
@@ -23,9 +23,9 @@ export function Button({ className, variant, ...props }: ComponentProps<"button"
   return <button className={cn(buttonVariants({ variant }), className)} {...props} />;
 }
 export function Brand({ href = "/" }: { href?: string }) {
-  return <Link href={href} className="inline-flex items-center gap-2.5 text-2xl font-semibold tracking-[-.055em]">
-    <span className="grid size-9 place-items-center rounded-[10px] bg-brand text-on-brand"><Aperture size={21} aria-hidden /></span>
-    <span>Gather<span className="text-sage">.</span></span>
+  return <Link href={href} className="inline-flex shrink-0 items-center gap-2 font-display text-2xl font-bold tracking-[-.055em] text-title">
+    <Image src="/images/gathero-mark.png" width={36} height={36} alt="" unoptimized />
+    <span>Gathero</span>
   </Link>;
 }
 export function PageHeading({ title, description, children }: { title: string; description?: string; children?: ReactNode }) {

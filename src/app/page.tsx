@@ -63,7 +63,7 @@ export default function Home() {
           ["tables","Dinner table planning","Assign guests to tables or let them choose an available seat."],
         ] as const).map(([kind,title,copy]) => <article key={kind}><FeatureArt kind={kind}/><h3>{title}</h3><p>{copy}</p></article>)}</div>
       </div></section>
-      <section className={styles.lower} id="how"><div><h2 className={styles.sectionTitle}>How Gather works</h2><Link className={styles.textLink} href="/register">Create your workspace <ArrowRight size={16}/></Link></div>
+      <section className={styles.lower} id="how"><div><h2 className={styles.sectionTitle}>How Gathero works</h2><Link className={styles.textLink} href="/register">Create your workspace <ArrowRight size={16}/></Link></div>
         <ol>{steps.map(([title,copy],i) => <li key={title}><span>{i+1}</span><div><h3>{title}</h3><p>{copy}</p></div></li>)}</ol>
       </section>
       <section className={styles.faq} id="faq"><div className={styles.lower}><h2 className={styles.sectionTitle}>Common questions</h2><div>{questions.map(([q,a]) => <details key={q}><summary>{q}<ChevronDown size={16}/></summary><p>{a}</p></details>)}</div></div></section>

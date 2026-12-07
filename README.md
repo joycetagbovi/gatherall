@@ -1,10 +1,10 @@
-# Gather
+# Gathero
 
-Gather is a multi-tenant event invitation, RSVP and dinner seating application. Organisations manage their own events and staff while guests respond through personal invitation links. See [the architecture and implementation plan](ARCHITECTURE.md) for the data model, permissions and workflows.
+Gathero is a multi-tenant event invitation, RSVP and dinner seating application. Organisations manage their own events and staff while guests respond through personal invitation links. See [the architecture and implementation plan](ARCHITECTURE.md) for the data model, permissions and workflows.
 
 ## Local setup
 
-Use Node.js 22 or later, pnpm 10 and a PostgreSQL database. A Neon development branch or a dedicated local PostgreSQL database both work.
+Use Node.js 22 or later, pnpm 12 and a PostgreSQL database. Use the pnpm version pinned in `package.json`. If you use Corepack, make sure it supports pnpm 12. A Neon development branch or a dedicated local PostgreSQL database both work.
 
 ```sh
 pnpm install --frozen-lockfile

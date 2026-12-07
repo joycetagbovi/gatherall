@@ -17,12 +17,12 @@ async function mailLink(email: string, subject: string) {
   }).not.toBe("");
   return result;
 }
-const password = "Playwright-gather-2026!";
+const password = "Gather1!";
 async function register(page: Page, email: string, name: string, next = "/dashboard") {
   await page.goto(`/register?next=${encodeURIComponent(next)}`);
   await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("status")).toContainText("verify your email address");
   await page.goto(await mailLink(email, "Verify"));
@@ -148,13 +148,21 @@ test("a verified account can reset its password and sign in", async ({ page }) =
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByRole("status")).toContainText("reset link is on its way");
-  await page.goto(await mailLink(email, "Reset your Gather password"));
-  await page.getByLabel("Password").fill("Changed-gather-playwright-2026!");
+  await page.goto(await mailLink(email, "Reset your Gathero password"));
+  const newPassword = "Gather2!";
+  const passwordInput = page.getByLabel("Password", { exact: true });
+  await passwordInput.fill(newPassword);
+  await expect(passwordInput).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(passwordInput).toHaveAttribute("type", "text");
+  await expect(passwordInput).toHaveValue(newPassword);
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(passwordInput).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Update password" }).click();
   await expect(page.getByRole("status")).toContainText("Your password has been updated");
   await page.getByRole("link", { name: "Sign in" }).click();
   await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password").fill("Changed-gather-playwright-2026!");
+  await page.getByLabel("Password", { exact: true }).fill(newPassword);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL("/onboarding");
 });

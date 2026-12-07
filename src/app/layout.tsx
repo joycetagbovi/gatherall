@@ -3,11 +3,13 @@ import { Analytics } from '@vercel/analytics/next';
 import '@fontsource-variable/geist';
 import '@fontsource-variable/manrope';
 import './globals.css';
+ import { SpeedInsights } from "@vercel/speed-insights/next"
 
 export const metadata: Metadata = {
+  applicationName: 'Gathero',
   title: {
-    default: 'Gather – Event RSVPs and seating',
-    template: '%s | Gather',
+    default: 'Gathero – Event RSVPs and seating',
+    template: '%s | Gathero',
   },
   description:
     'Manage event invitations, track responses and arrange dinner seating in your own workspace.',

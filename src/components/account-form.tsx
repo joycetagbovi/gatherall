@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
+import { minimumPasswordLength } from "@/lib/password-policy";
 import { Button } from "./ui";
 import { Field } from "./forms";
 
@@ -12,6 +14,28 @@ type Mode = "login" | "register" | "forgot-password" | "reset-password";
 const headings: Record<Mode, string> = {
   login: "Welcome back", register: "Create your account", "forgot-password": "Reset your password", "reset-password": "Choose a new password",
 };
+
+function PasswordField({ current }: { current: boolean }) {
+  const id = useId();
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? EyeOff : Eye;
+
+  return <div className="grid gap-1.5 text-sm">
+    <label htmlFor={id} className="font-medium">Password</label>
+    <div className="relative">
+      <input id={id} name="password" type={visible ? "text" : "password"} className="field pr-12"
+        autoComplete={current ? "current-password" : "new-password"} required maxLength={128}
+        minLength={current ? undefined : minimumPasswordLength} aria-describedby={current ? undefined : id + "-hint"} />
+      <button type="button" aria-label={visible ? "Hide password" : "Show password"} aria-controls={id}
+        onClick={() => setVisible(!visible)}
+        className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-lg text-muted hover:bg-tint hover:text-ink focus-visible:-outline-offset-3">
+        <Icon size={18} aria-hidden="true" />
+      </button>
+    </div>
+    {!current && <p id={id + "-hint"} className="text-xs text-muted">Use at least {minimumPasswordLength} characters.</p>}
+  </div>;
+}
+
 export function AccountForm({ mode, next, token }: { mode: Mode; next: string; token?: string }) {
   const [address, setAddress] = useState("");
   const [state, action, pending] = useActionState(async (_: { error?: string; success?: string; resend?: boolean }, data: FormData) => {
@@ -51,7 +75,7 @@ export function AccountForm({ mode, next, token }: { mode: Mode; next: string; t
     <form action={action} className="space-y-4">
       {mode === "register" && <Field label="Full name" name="name" autoComplete="name" required maxLength={100} />}
       {!reset && <Field label="Email address" name="email" type="email" autoComplete="email" value={address} onChange={(event) => setAddress(event.target.value)} required />}
-      {mode !== "forgot-password" && <Field label="Password" name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={mode === "login" ? undefined : 12} maxLength={128} hint={mode === "login" ? undefined : "Use at least 12 characters."} />}
+      {mode !== "forgot-password" && <PasswordField current={mode === "login"} />}
       {state.error && <p role="alert" className="text-sm text-red-800">{state.error}</p>}
       {state.success && <p role="status" className="text-sm text-green-800">{state.success}</p>}
       <Button disabled={pending} className="w-full">{pending ? "Working…" : { login: "Sign in", register: "Create account", "forgot-password": "Send reset link", "reset-password": "Update password" }[mode]}</Button>

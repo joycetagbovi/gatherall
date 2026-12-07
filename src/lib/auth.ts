@@ -9,6 +9,7 @@ import { defaultStatements, ownerAc } from "better-auth/plugins/organization/acc
 import { db } from "@/db";
 import * as schema from "@/db/auth-schema";
 import { appUrl, sendMail } from "./email";
+import { minimumPasswordLength } from "./password-policy";
 
 const ac = createAccessControl(defaultStatements);
 const roles = {
@@ -18,7 +19,7 @@ const roles = {
 };
 
 export const auth = betterAuth({
-  appName: "Gather",
+  appName: "Gathero",
   baseURL: appUrl(),
   secret: process.env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema, transaction: true }),
@@ -30,18 +31,18 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
-    minPasswordLength: 12,
+    minPasswordLength: minimumPasswordLength,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      await sendMail(user.email, "Reset your Gather password", `Reset your password with this link: ${url}`);
+      await sendMail(user.email, "Reset your Gathero password", `Reset your password with this link: ${url}`);
     },
   },
   emailVerification: {
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      await sendMail(user.email, "Verify your Gather email", `Verify your email with this link: ${url}`);
+      await sendMail(user.email, "Verify your Gathero email", `Verify your email with this link: ${url}`);
     },
   },
   rateLimit: { enabled: true, storage: "database", window: 60, max: 45, customRules: {
@@ -60,7 +61,7 @@ export const auth = betterAuth({
       async sendInvitationEmail({ id, email, organization }) {
         const link = new URL("/accept-invitation", appUrl());
         link.searchParams.set("id", id);
-        await sendMail(email, `Join ${organization.name.replace(/[\r\n]/g, " ")} on Gather`, `Accept your workspace invitation: ${link}`);
+        await sendMail(email, `Join ${organization.name.replace(/[\r\n]/g, " ")} on Gathero`, `Accept your workspace invitation: ${link}`);
       },
     }),
     nextCookies(),
