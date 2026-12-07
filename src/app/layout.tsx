@@ -1,19 +1,32 @@
-import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next"
-import "@fontsource-variable/geist";
-import "@fontsource-variable/manrope";
-import { SpeedInsights } from "@vercel/speed-insights/next";
-import "./globals.css";
+import type { Metadata } from 'next';
+import { Analytics } from '@vercel/analytics/next';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/manrope';
+import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: "Gather – Event RSVPs and seating", template: "%s | Gather" },
-  description: "Manage event invitations, track responses and arrange dinner seating in your own workspace.",
+  title: {
+    default: 'Gather – Event RSVPs and seating',
+    template: '%s | Gather',
+  },
+  description:
+    'Manage event invitations, track responses and arrange dinner seating in your own workspace.',
 };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>
-    <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3">
-      Skip to content</a>
-      {children}
-      <Analytics />
-  <SpeedInsights /></body></html>;
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang='en'>
+      <body>
+        <a
+          href='#main'
+          className='sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:p-3'
+        >
+          Skip to content
+        </a>
+        {children}
+        <Analytics />
+      </body>
+    </html>
+  );
 }
