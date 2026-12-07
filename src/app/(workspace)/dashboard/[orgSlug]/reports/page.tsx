@@ -21,7 +21,7 @@ export default async function WorkspaceReports({ params, searchParams }: { param
   </PageHeading>
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">{stats.map(([label, value]) => <Card key={label}><p className="text-sm text-muted">{label}</p><p className="mt-1 text-2xl font-semibold">{value}</p></Card>)}</div>
     <section className="mt-6"><h2 className="mb-3 text-lg font-semibold">Attendance by event</h2>
-    {rows.length ? <div className="overflow-x-auto rounded-xl border border-line bg-white"><table className="w-full min-w-[630px]">
+    {rows.length ? <div className="overflow-x-auto rounded-xl border border-line bg-surface"><table className="w-full min-w-[630px]">
       <thead className="bg-paper"><tr><th>Event</th><th>Date</th><th>Invited</th><th>Confirmed</th><th>Response rate</th><th>Seats reserved</th></tr></thead>
       <tbody>{rows.map((row) => <tr key={row.id}><td><Link href={`/dashboard/${orgSlug}/events/${row.id}/reports`} className="font-semibold text-brand hover:underline">{row.name}</Link></td>
         <td>{formatDate(row.startsAt, row.timezone, false)}</td><td>{row.invited}</td><td>{row.confirmed}</td>

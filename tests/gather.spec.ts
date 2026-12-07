@@ -81,7 +81,13 @@ test("an organiser publishes an event, imports guests, accepts an RSVP and verif
   await guest.getByRole("button", { name: "Submit RSVP" }).click();
   await expect(guest.getByText("Dinner table: Orchid")).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Event" }).getByRole("link", { name: "Reports", exact: true }).click();
+  const eventNav = page.getByRole("navigation", { name: "Event", exact: true });
+  await eventNav.getByRole("link", { name: "RSVP responses" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Sana Guest" })).toContainText("confirmed");
+  await eventNav.getByRole("link", { name: "Dinner tables" }).click();
+  await page.getByRole("navigation", { name: "Seating view" }).getByRole("link", { name: "List" }).click();
+  await expect(page.getByText("1 of 1 reserved")).toBeVisible();
+  await eventNav.getByRole("link", { name: "Reports", exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"), page.getByRole("link", { name: "Confirmed attendance" }).click(),
   ]);
@@ -89,6 +95,11 @@ test("an organiser publishes an event, imports guests, accepts an RSVP and verif
   expect(await readFile((await download.path())!, "utf8")).toContain("Sana Guest");
   await guest.getByRole("button", { name: "Cancel my RSVP" }).click();
   await expect(guest.getByText("Cancelled", { exact: true })).toBeVisible();
+  await guest.getByText("Update your response", { exact: true }).click();
+  await guest.getByRole("radio", { name: "I can’t attend" }).check();
+  await expect(guest.getByText("Select a dinner table")).toHaveCount(0);
+  await guest.getByRole("button", { name: "Submit RSVP" }).click();
+  await expect(guest.getByText("Declined", { exact: true })).toBeVisible();
   await guestContext.close();
 
   await page.getByRole("link", { name: "Team members", exact: true }).click();
@@ -170,6 +181,7 @@ test("a platform operator can suspend a workspace and cannot open its private ev
     await page.goto(`/admin/organizations?search=${slug}`);
     const row = page.getByRole("row").filter({ hasText: "Suspension Workspace" });
     await row.getByRole("button", { name: "Suspend", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Suspend", exact: true }).click();
     await expect(row.getByRole("button", { name: "Activate", exact: true })).toBeVisible();
     await guestPage.reload();
     await expect(guestPage.getByRole("heading", { name: "Page unavailable" })).toBeVisible();

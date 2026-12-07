@@ -1,39 +1,56 @@
 import Link from "next/link";
-import { ArrowDownToLine, ArrowRight, CalendarDays, Check, Clock3, Plus, UsersRound } from "lucide-react";
-import { Card, Empty, PageHeading, buttonVariants } from "@/components/ui";
+import { Armchair, ArrowRight, Plus } from "lucide-react";
+import { Card, Empty, MetricStrip, PageHeading, buttonVariants } from "@/components/ui";
 import { EventList } from "@/components/event-list";
 import { isLeadership, requireTenant } from "@/features/access";
-import { dashboard, eventList } from "@/features/events";
+import { dashboard, eventList, upcomingEvents, workspaceOccupancy } from "@/features/events";
 import { formatDate } from "@/lib/dates";
 
 export default async function Dashboard({ params }: { params: Promise<{ orgSlug: string }> }) {
   const { orgSlug } = await params;
   const tenant = await requireTenant(orgSlug);
-  const [{ event, guest, recent }, { items }] = await Promise.all([dashboard(tenant), eventList(tenant, 1, {}, 5)]);
-  const percent = guest.total ? Math.round(100 * (guest.total - guest.pending) / guest.total) : 0;
+  const lead = isLeadership(tenant.member.role);
+  const [{ event, guest, recent }, upcoming, seats] = await Promise.all([
+    dashboard(tenant), upcomingEvents(tenant), lead ? workspaceOccupancy(tenant) : null,
+  ]);
+  const displayedEvents = !upcoming.length && event.total ? (await eventList(tenant, 1, {}, 5)).items : upcoming;
+  const firstEvent = displayedEvents[0];
   const base = `/dashboard/${orgSlug}/events`;
-  const stats = [
-    { label: "Total events", value: event.total, detail: `${event.upcoming} upcoming · ${event.completed} completed`, Icon: CalendarDays, bg: "bg-[#eaf0e3] text-brand" },
-    { label: "Invited guests", value: guest.total, detail: `${guest.declined} declined · ${guest.cancelled} cancelled`, Icon: UsersRound, bg: "bg-[#efece5] text-[#665c47]" },
-    { label: "Confirmed attendees", value: guest.confirmed, detail: `${percent}% response rate`, Icon: Check, bg: "bg-[#eaf0e3] text-brand" },
-    { label: "Pending responses", value: guest.pending, detail: "Awaiting guest replies", Icon: Clock3, bg: "bg-[#f8eedb] text-[#74544a]" },
+  const outcomes = [
+    { label: "Confirmed", value: guest.confirmed, color: "bg-brand" },
+    { label: "Pending", value: guest.pending, color: "bg-sage" },
+    { label: "Declined", value: guest.declined, color: "bg-amber-600" },
+    { label: "Cancelled", value: guest.cancelled, color: "bg-stone-400" },
   ];
   return <>
-    <PageHeading title="Overview" description={`See what’s happening across ${tenant.org.name}.`}>
-      {isLeadership(tenant.member.role) && <Link className={buttonVariants()} href={base + "/new"}><Plus size={17} /> New event</Link>}
+    <PageHeading title="Overview" description={tenant.org.name}>
+      {lead && <Link className={buttonVariants()} href={base + "/new"}><Plus size={16}/> New event</Link>}
     </PageHeading>
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{stats.map(({ label, value, detail, Icon, bg }) => <Card key={label} className="relative">
-      <span className={`absolute top-5 right-5 grid size-9 place-items-center rounded-lg ${bg}`}><Icon size={17} /></span>
-      <p className="pr-10 text-sm text-muted">{label}</p><p className="mt-3 text-3xl font-semibold tracking-tight">{value.toLocaleString("en")}</p><p className="mt-2 text-xs text-muted">{detail}</p>
-    </Card>)}</div>
-    <div className="mt-7 grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-      <section><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Events</h2><Link href={base} className="flex items-center gap-2 text-sm font-semibold text-brand">View all events <ArrowRight size={15} /></Link></div><EventList items={items} base={base} /></section>
-      <Card><h2 className="mb-4 text-lg font-semibold">Recent activity</h2>
-        {!recent.length ? <Empty>Activity will appear here as you manage events.</Empty> : <ul className="space-y-4">{recent.map((entry) => <li key={entry.id} className="flex gap-3">
-          <span className="mt-1.5 size-2 shrink-0 rounded-full bg-sage" /><div><p className="text-sm font-medium">{entry.action}</p><p className="mt-1 text-xs text-muted">{entry.event && `${entry.event} · `}{formatDate(entry.at, tenant.settings?.timezone || "UTC")}</p></div>
-        </li>)}</ul>}
-      </Card>
+    <MetricStrip items={[
+      { label: "Events", value: event.total, detail: `${event.upcoming} upcoming` },
+      { label: "Invited guests", value: guest.total }, { label: "Confirmed attendees", value: guest.confirmed },
+      { label: "Pending responses", value: guest.pending },
+    ]}/>
+    <div className="mt-7 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_290px]">
+      <div className="min-w-0 space-y-6">
+        <section><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">{upcoming.length || !event.total ? "Upcoming events" : "Events"}</h2>
+          <Link href={base} className="flex items-center gap-2 text-sm font-medium text-brand">All events <ArrowRight size={15}/></Link></div>
+          {displayedEvents.length ? <EventList items={displayedEvents} base={base}/> : <Empty>Upcoming events appear here when they are published.</Empty>}
+        </section>
+        <div className="grid gap-4 md:grid-cols-2"><Card><h2 className="font-semibold">RSVP responses</h2>
+          <div className="my-4 flex h-2 overflow-hidden rounded-full bg-tint" aria-hidden="true">{outcomes.map(row => <span className={row.color} key={row.label} style={{ flexGrow: row.value }}/>)}</div>
+          <dl className="grid grid-cols-2 gap-2">{outcomes.map(row => <div className="flex items-center gap-2 text-xs" key={row.label}><i className={`size-2 rounded-sm ${row.color}`}/><dt>{row.label}</dt><dd className="font-semibold">{row.value}</dd></div>)}</dl>
+        </Card>{seats && <Card><h2 className="flex items-center gap-2 font-semibold"><Armchair size={17}/> Table occupancy</h2>
+          <p className="my-3 text-sm text-muted"><strong className="text-2xl text-ink">{seats.reserved}</strong> of {seats.capacity} seats reserved</p>
+          <progress aria-label="Seats reserved" max={seats.capacity || 1} value={seats.reserved} className="h-2 w-full"/>
+        </Card>}</div>
+      </div>
+      <Card><h2 className="mb-4 font-semibold">Recent activity</h2>{recent.length ? <ul>{recent.map(entry => <li key={entry.id} className="relative ml-1 border-l border-line pb-4 pl-4 last:border-transparent last:pb-0">
+        <span className="absolute -left-[4px] top-1.5 size-[7px] rounded-full bg-sage"/><p className="text-sm font-medium">{entry.action}</p><p className="mt-1 text-xs text-muted">{entry.event && entry.event + " · "}{formatDate(entry.at, tenant.settings?.timezone || "UTC")}</p>
+      </li>)}</ul> : <p className="text-sm text-muted">Event and invitation updates will appear here.</p>}</Card>
     </div>
-    {isLeadership(tenant.member.role) && items[0] && <div className="mt-5 flex flex-wrap gap-2"><Link className={buttonVariants({ variant: "outline" })} href={`${base}/${items[0].id}/guests#import`}><ArrowDownToLine size={16} /> Import guests</Link><Link className={buttonVariants({ variant: "outline" })} href={`${base}/${items[0].id}/tables`}>View seating</Link></div>}
+    {lead && firstEvent && <div className="mt-5 flex flex-wrap items-center gap-2 text-sm"><span className="mr-1 text-muted">{firstEvent.name}</span>
+      <Link className={buttonVariants({variant:"outline"})} href={base + "/" + firstEvent.id + "/guests#import"}>Import guests</Link>
+      <Link className={buttonVariants({variant:"outline"})} href={base + "/" + firstEvent.id + "/tables"}>View seating</Link></div>}
   </>;
 }

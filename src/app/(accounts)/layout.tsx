@@ -1,6 +1,10 @@
-import { Brand, Card } from "@/components/ui";
+import { Brand } from "@/components/ui";
+
 export default function AccountsLayout({ children }: { children: React.ReactNode }) {
-  return <main id="main" className="mx-auto grid min-h-screen max-w-md content-center gap-6 px-5 py-12">
-    <div><Brand /></div><Card>{children}</Card>
-  </main>;
+  return <div className="min-h-screen bg-paper">
+    <header className="border-b border-line px-5 py-4 sm:px-10"><Brand /></header>
+    <main id="main" className="mx-auto max-w-[460px] px-4 py-12 sm:py-20">
+      <section className="rounded-2xl border border-line bg-surface p-6 sm:p-9">{children}</section>
+    </main>
+  </div>;
 }

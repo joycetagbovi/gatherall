@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { dinnerTables, events, guests, organization, publicLimits, responses, settings } from "@/db/schema";
@@ -31,7 +31,7 @@ export async function publicEventPresentation(orgSlug: string, eventSlug: string
   const cached = await unstable_cache(async () => {
     const [presentation] = await db.select({
       event: {
-        id: events.id, name: events.name, type: events.type, description: events.description, banner: events.banner,
+        capacity: events.capacity, id: events.id, name: events.name, type: events.type, description: events.description, banner: events.banner,
         color: events.color, startsAt: events.startsAt, timezone: events.timezone, venue: events.venue,
         location: events.location, deadline: events.deadline, dressCode: events.dressCode, instructions: events.instructions,
         status: events.status, seating: events.seating, archivedAt: events.archivedAt,
@@ -47,7 +47,7 @@ export async function publicEventPresentation(orgSlug: string, eventSlug: string
   if (!cached) return null;
   type Event = typeof events.$inferSelect;
   type Presentation = {
-    event: Pick<Event, "id" | "name" | "type" | "description" | "banner" | "color" | "startsAt" | "timezone" |
+    event: Pick<Event, "capacity" | "id" | "name" | "type" | "description" | "banner" | "color" | "startsAt" | "timezone" |
       "venue" | "location" | "deadline" | "dressCode" | "instructions" | "status" | "seating" | "archivedAt">;
     org: Pick<typeof organization.$inferSelect, "id" | "name" | "logo">;
     branding: Pick<typeof settings.$inferSelect, "color" | "contact"> | null;
@@ -62,6 +62,12 @@ export async function publicGuest(scope: Scope, token: string) {
     .leftJoin(dinnerTables, and(eq(dinnerTables.organizationId, guests.organizationId), eq(dinnerTables.eventId, guests.eventId), eq(dinnerTables.id, responses.tableId)))
     .where(and(scoped(guests, scope), eq(guests.tokenHash, digest(token)), isNull(guests.revokedAt), gt(guests.tokenExpiresAt, new Date())))
     .limit(1))[0] ?? null;
+}
+export async function attendanceLimitReached(scope: Scope, capacity: number | null) {
+  if (capacity == null) return false;
+  const [confirmed] = await db.select({ total: count() }).from(responses)
+    .where(and(scoped(responses, scope), eq(responses.status, "confirmed")));
+  return confirmed.total >= capacity;
 }
 export function rsvpOpen(event: Pick<typeof events.$inferSelect, "status" | "deadline" | "archivedAt">) {
   return event.status === "published" && !event.archivedAt && event.deadline > new Date();

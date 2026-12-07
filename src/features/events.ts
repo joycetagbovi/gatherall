@@ -1,16 +1,16 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { activity, events, guests, responses } from "@/db/schema";
-import { visibleEvents, type Tenant } from "./access";
+import { activity, dinnerTables, events, guests, responses } from "@/db/schema";
+import { visibleEvents, type Permission, type Tenant } from "./access";
 
 export const statusLabel: Record<typeof events.$inferSelect.status, string> = {
   draft: "Draft", published: "Published", closed: "RSVP closed", completed: "Completed", cancelled: "Cancelled",
 };
 export const statusTone = { draft: "neutral", published: "green", closed: "amber", completed: "neutral", cancelled: "red" } as const;
 
-export async function eventList(tenant: Tenant, page = 1, filters: { search?: string; status?: string } = {}, size = 20) {
+export async function eventList(tenant: Tenant, page = 1, filters: { search?: string; status?: string; permission?: Permission } = {}, size = 20) {
   const status = events.status.enumValues.find((value) => value === filters.status);
-  const where = and(visibleEvents(tenant), status ? eq(events.status, status) : undefined,
+  const where = and(visibleEvents(tenant, filters.permission), status ? eq(events.status, status) : undefined,
     filters.search ? sql`strpos(lower(${events.name}), lower(${filters.search.slice(0, 100)})) > 0` : undefined);
   const [items, [total]] = await Promise.all([
     db.select().from(events).where(where).orderBy(sql`${events.archivedAt} is not null`, desc(events.startsAt), events.id).limit(size).offset((page - 1) * size),
@@ -35,4 +35,21 @@ export async function dashboard(tenant: Tenant) {
       .orderBy(desc(activity.createdAt)).limit(6),
   ]);
   return { event: eventRows[0], guest: guestRows[0], recent };
+}
+
+export function upcomingEvents(tenant: Tenant) {
+  return db.select().from(events).where(and(visibleEvents(tenant), isNull(events.archivedAt),
+    gte(events.startsAt, new Date()), inArray(events.status, ["published", "closed"])))
+    .orderBy(asc(events.startsAt), events.id).limit(5);
+}
+
+// The dashboard exposes organisation-wide seating totals to workspace leadership.
+export async function workspaceOccupancy(tenant: Tenant) {
+  const [capacity, reserved] = await Promise.all([
+    db.select({ seats: sql<number>`coalesce(sum(${dinnerTables.capacity}), 0)`.mapWith(Number) })
+      .from(dinnerTables).where(eq(dinnerTables.organizationId, tenant.org.id)),
+    db.select({ seats: count() }).from(responses).where(and(eq(responses.organizationId, tenant.org.id),
+      eq(responses.status, "confirmed"), sql`${responses.tableId} is not null`)),
+  ]);
+  return { capacity: capacity[0].seats, reserved: reserved[0].seats };
 }

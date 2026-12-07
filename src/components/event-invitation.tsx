@@ -26,11 +26,11 @@ export function EventInvitation({ event, org, branding, children, preview = fals
       </div>
       {preview && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs text-amber-900">Organiser preview</span>}
     </header>
-    <article className="overflow-hidden rounded-2xl border border-line bg-white">
+    <article className="overflow-hidden rounded-2xl border border-line bg-surface">
       {event.banner && <img src={event.banner} alt="" referrerPolicy="no-referrer" className="aspect-[3/1] w-full object-cover" fetchPriority="high" />}
-      <div className="p-6 sm:p-10" style={{ borderTop: `5px solid ${accent}` }}>
-        <p className="mb-3 text-xs font-semibold tracking-widest text-muted uppercase">{event.type}</p>
-        <h1 className="font-display text-4xl leading-tight tracking-tight sm:text-6xl">{event.name}</h1>
+      <div className="p-6 sm:p-9" style={{ borderTop: `5px solid ${accent}` }}>
+        <p className="mb-2 text-sm font-medium text-muted">{event.type}</p>
+        <h1 className="font-display text-4xl leading-tight tracking-[-.045em] text-title sm:text-5xl">{event.name}</h1>
         {event.description && <p className="mt-4 max-w-prose whitespace-pre-wrap text-sm leading-7 text-muted sm:text-base">{event.description}</p>}
         <dl className="mt-7 grid gap-4 border-t border-line pt-6 sm:grid-cols-2">{facts.filter((fact) => fact.value).map(({ Icon, label, value }) => <div className="flex items-start gap-3" key={label}>
           <Icon size={18} className="mt-0.5 shrink-0 text-brand" /><div><dt className="text-xs font-semibold text-muted">{label}</dt><dd className="mt-1 text-sm font-medium">{value}</dd></div>

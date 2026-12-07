@@ -1,29 +1,61 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f8f8f3;
-  --color-ink: #252a20;
-  --color-muted: #5e6658;
-  --color-line: #e3e5da;
+  --color-paper: #f7f8f3;
+  --color-surface: #ffffff;
+  --color-ink: #252d26;
+  --color-title: #293d30;
+  --color-muted: #59645b;
+  --color-line: #dce1d8;
   --color-brand: #3c4b32;
   --color-brand-hover: #303d28;
-  --color-sage: #7d9164;
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-display: Georgia, "Times New Roman", serif;
+  --color-on-brand: #ffffff;
+  --color-sage: #748969;
+  --color-tint: #e9eee3;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-display: "Manrope Variable", var(--font-sans);
 }
 
 @layer base {
+  :root { color-scheme: light; }
   body { @apply bg-paper text-ink antialiased; }
-  button, select { cursor: pointer; }
-  a:focus-visible { @apply rounded outline-2 outline-offset-4 outline-brand; }
+  h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); }
+  button, select, summary { cursor: pointer; }
+  button:disabled { cursor: wait; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+  h1, h2, h3, dd { overflow-wrap: anywhere; }
   th { @apply px-4 py-3 text-left text-xs font-semibold text-muted; }
   td { @apply border-t border-line px-4 py-3 text-sm; }
+  progress { appearance: none; border: 0; border-radius: 5px; overflow: hidden; background: var(--color-tint); }
+  progress::-webkit-progress-bar { background: var(--color-tint); }
+  progress::-webkit-progress-value { background: var(--color-sage); }
+  progress::-moz-progress-bar { background: var(--color-sage); }
+  @media screen and (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --color-paper: #1c241e; --color-surface: #252e27; --color-ink: #eff3eb;
+      --color-title: #ebf1e6; --color-muted: #b9c4b6; --color-line: #444f44;
+      --color-brand: #bbd3aa; --color-brand-hover: #cce0bf; --color-on-brand: #20301c;
+      --color-sage: #99b187; --color-tint: #344331;
+      --color-red-50: #452c2b; --color-red-100: #543432; --color-red-800: #ffbbab; --color-red-900: #ffd1c6;
+      --color-amber-100: #463b27; --color-amber-900: #f1d9a2;
+      --color-green-100: #31452f; --color-green-800: #bbdba9; --color-green-900: #cce5bd;
+      --color-stone-100: #3d453c; --color-stone-700: #d6dfd1;
+    }
+  }
 }
 @layer components {
-  .field { @apply min-h-10 w-full rounded-lg border border-line bg-white px-3 text-sm font-normal text-ink focus:border-brand focus:outline-2 focus:outline-brand/25; }
+  .field { @apply min-h-11 min-w-0 w-full rounded-lg border border-line bg-surface px-3 text-sm font-normal text-ink focus:border-brand focus:outline-2 focus:outline-brand/40; }
+  .field[type=file] { @apply py-2; }
+  .field::file-selector-button { @apply mr-3 rounded bg-tint px-2 text-brand; }
+  .metric-strip { @apply grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-line gap-px; }
+  .metric { @apply min-w-0 bg-surface p-4 sm:p-5; }
+  .metric dt { @apply text-sm text-muted; }
+  .metric .metric-detail { @apply text-xs font-normal tracking-normal text-muted; }
+  .metric dd { @apply mt-1 text-3xl font-semibold tracking-tight tabular-nums; }
 }
 @media print {
   nav, aside, .print-hide { display: none !important; }
-  body, main { background: white !important; }
+  body, main { background: white !important; color: black; }
   section { break-inside: avoid; }
 }

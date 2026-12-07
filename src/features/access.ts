@@ -65,10 +65,11 @@ export const requireEvent = cache(async (orgSlug: string, eventId: string, permi
   if (!event || !grants.length || (permission && !grants.includes(permission))) notFound();
   return { ...tenant, event, scope, grants };
 });
-export function visibleEvents(tenant: Tenant) {
+export function visibleEvents(tenant: Tenant, permission?: Permission) {
   const organizationScope = eq(events.organizationId, tenant.org.id);
   if (isLeadership(tenant.member.role)) return organizationScope;
-  return and(organizationScope, sql`exists (select 1 from ${eventMembers} where ${eventMembers.organizationId} = ${events.organizationId} and ${eventMembers.eventId} = ${events.id} and ${eventMembers.memberId} = ${tenant.member.id} and cardinality(${eventMembers.permissions}) > 0)`);
+  const grant = permission ? sql`${permission} = any(${eventMembers.permissions})` : sql`cardinality(${eventMembers.permissions}) > 0`;
+  return and(organizationScope, sql`exists (select 1 from ${eventMembers} where ${eventMembers.organizationId} = ${events.organizationId} and ${eventMembers.eventId} = ${events.id} and ${eventMembers.memberId} = ${tenant.member.id} and ${grant})`);
 }
 export async function assertActive(tx: Transaction, organizationId: string) {
   await tx.select({ id: organization.id }).from(organization).where(eq(organization.id, organizationId)).for("share");

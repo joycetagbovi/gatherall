@@ -16,7 +16,7 @@ export default async function Organizations({ searchParams }: { searchParams: Pr
   return <><PageHeading title="Organisations" description="View workspace membership, event counts and access status." />
     <form className="mb-4 flex flex-wrap gap-2"><input className="field w-full sm:w-60" aria-label="Search organisations" name="search" placeholder="Search organisations" maxLength={100} defaultValue={search} />
       <select className="field w-full sm:w-44" name="status" aria-label="Workspace status" defaultValue={status}><option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option></select><Button variant="outline">Filter</Button></form>
-    {items.length ? <div className="overflow-x-auto rounded-xl border border-line bg-white"><table className="w-full min-w-[680px]">
+    {items.length ? <div className="overflow-x-auto rounded-xl border border-line bg-surface"><table className="w-full min-w-[680px]">
       <thead className="bg-paper"><tr><th>Organisation</th><th>Status</th><th>Members</th><th>Events</th><th>Created</th><th>Access</th></tr></thead><tbody>
         {items.map((org) => <tr key={org.id}><td><p className="font-semibold">{org.name}</p><p className="text-xs text-muted">{org.slug}</p></td>
           <td><Badge tone={org.suspendedAt ? "red" : "green"}>{org.suspendedAt ? "Suspended" : "Active"}</Badge></td>

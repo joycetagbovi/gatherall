@@ -19,7 +19,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<Re
   const operators = new Set(admins.map((admin) => admin.id));
   return <><PageHeading title="Platform users" description="Review account verification and workspace memberships." />
     <form className="mb-4 flex flex-wrap gap-2"><input className="field w-full sm:w-64" aria-label="Search accounts" name="search" placeholder="Search name or email" maxLength={100} defaultValue={search} /><Button variant="outline">Search</Button></form>
-    {items.length ? <div className="overflow-x-auto rounded-xl border border-line bg-white"><table className="w-full min-w-[690px]">
+    {items.length ? <div className="overflow-x-auto rounded-xl border border-line bg-surface"><table className="w-full min-w-[690px]">
       <thead className="bg-paper"><tr><th>Account</th><th>Email verification</th><th>Workspaces</th><th>Registered</th><th>Access</th></tr></thead><tbody>
         {items.map((user) => <tr key={user.id}><td><p className="font-semibold">{user.name}</p><p className="text-xs text-muted">{user.email}</p></td>
           <td><Badge tone={user.verified ? "green" : "amber"}>{user.verified ? "Verified" : "Pending"}</Badge></td><td>{user.memberships}</td><td>{formatDate(user.createdAt, "UTC", false)}</td>

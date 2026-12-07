@@ -18,5 +18,5 @@ export function InvitationEntry({ orgSlug, eventSlug }: { orgSlug: string; event
       else window.location.replace(cleanUrl);
     }).catch(() => setMessage("Unable to open the invitation. Try opening your original link again."));
   }, [orgSlug, eventSlug]);
-  return message ? <p className="mt-4 rounded-lg border border-line bg-white p-4 text-sm" role="status">{message}</p> : null;
+  return message ? <p className="mt-4 rounded-lg border border-line bg-surface p-4 text-sm" role="status">{message}</p> : null;
 }

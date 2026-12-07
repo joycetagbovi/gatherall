@@ -47,7 +47,7 @@ export function AccountForm({ mode, next, token }: { mode: Mode; next: string; t
   }, {});
   const reset = mode === "reset-password";
   return <>
-    <h1 className="mb-5 text-2xl font-semibold tracking-tight">{headings[mode]}</h1>
+    <h1 className="mb-6 font-display text-[2rem] leading-tight tracking-[-.045em] text-title">{headings[mode]}</h1>
     <form action={action} className="space-y-4">
       {mode === "register" && <Field label="Full name" name="name" autoComplete="name" required maxLength={100} />}
       {!reset && <Field label="Email address" name="email" type="email" autoComplete="email" value={address} onChange={(event) => setAddress(event.target.value)} required />}
