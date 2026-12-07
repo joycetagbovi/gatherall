@@ -5,7 +5,7 @@ import { AppError } from "@/lib/errors";
 import { currentEventGrants, lockEvent, log, scoped, type Scope, type StaffActor } from "./access";
 
 export type ResponseInput = { status: "pending" | "confirmed" | "declined" | "cancelled"; tableId: string | null };
-type Actor = (StaffActor & { guestId: string }) | { tokenHash: string; publicName?: string };
+type Actor = (StaffActor & { guestId: string }) | { tokenHash: string; publicGuest?: { name: string; phone: string } };
 
 export async function saveResponse(scope: Scope, input: ResponseInput, actor: Actor) {
   return db.transaction(async (tx) => {
@@ -18,14 +18,14 @@ export async function saveResponse(scope: Scope, input: ResponseInput, actor: Ac
     if (event.status === "cancelled" || event.archivedAt || (!organizer && (event.status !== "published" || event.deadline <= now))) {
       throw new AppError("RSVP submissions are closed.");
     }
-    const publicName = organizer ? undefined : actor.publicName;
-    if (publicName && !event.publicRsvp) throw new AppError("This event requires a personal invitation.");
+    const publicGuest = organizer ? undefined : actor.publicGuest;
+    if (publicGuest && !event.publicRsvp) throw new AppError("This event requires a personal invitation.");
     let [guest] = await tx.select({ id: guests.id, expiresAt: guests.tokenExpiresAt }).from(guests).where(and(scoped(guests, scope),
       organizer ? eq(guests.id, actor.guestId) : and(eq(guests.tokenHash, actor.tokenHash), isNull(guests.revokedAt), gt(guests.tokenExpiresAt, now))));
-    if (!guest && !organizer && publicName) {
+    if (!guest && !organizer && publicGuest) {
       const expiresAt = new Date((event.endsAt ?? event.startsAt).getTime() + 7 * 86400000);
       [guest] = await tx.insert(guests).values({
-        ...scope, name: publicName, tokenHash: actor.tokenHash, tokenExpiresAt: expiresAt,
+        ...scope, ...publicGuest, tokenHash: actor.tokenHash, tokenExpiresAt: expiresAt,
       }).returning({ id: guests.id, expiresAt: guests.tokenExpiresAt });
     }
     if (!guest) throw new AppError("This invitation is unavailable.");

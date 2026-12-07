@@ -13,6 +13,8 @@ const publicResponseSchema = z.object({
   status: z.enum(["confirmed", "declined"]),
   tableId: optionalRsvpTable,
   name: z.string().trim().min(1, "Enter your name.").max(150),
+  phone: z.string({ error: "Enter your phone number." }).trim().min(1, "Enter your phone number.").max(60)
+    .refine(value => /^\+?\d{4,15}$/.test(value.replace(/[\s().-]/g, "")), "Enter a valid phone number."),
 });
 
 export async function setRsvpCookie(eventId: string, orgSlug: string, eventSlug: string, token: string, expiresAt: Date | null) {
@@ -27,13 +29,13 @@ export async function submitPublicResponse(
 ): Promise<FormState> {
   try {
     await publicRateLimit(await headers(), "response");
-    const { name, ...input } = publicResponseSchema.parse(Object.fromEntries(data));
+    const { name, phone, ...input } = publicResponseSchema.parse(Object.fromEntries(data));
     const current = await publicEvent(orgSlug, eventSlug);
     if (current?.event.id !== eventId || !invitationToken.test(token)) {
       throw new AppError("This event link is unavailable. Open the latest link to respond.");
     }
     const result = await saveResponse(
-      { organizationId: current.org.id, eventId }, input, { tokenHash: digest(token), publicName: name },
+      { organizationId: current.org.id, eventId }, input, { tokenHash: digest(token), publicGuest: { name, phone } },
     );
     await setRsvpCookie(eventId, orgSlug, eventSlug, token, result.expiresAt);
     revalidatePath(rsvpPath(orgSlug, eventSlug));

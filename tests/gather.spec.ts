@@ -111,6 +111,13 @@ test("an organiser publishes an event, imports guests, accepts an RSVP and verif
   await publicGuest.getByLabel("Full name").fill("Public Guest");
   await publicGuest.getByRole("radio", { name: "I’ll attend" }).check();
   await publicGuest.getByRole("radio", { name: /Orchid/ }).check();
+  const phone = publicGuest.getByLabel("Phone number");
+  await publicGuest.getByRole("button", { name: "Submit RSVP" }).click();
+  await expect(phone).toBeFocused();
+  await phone.fill("invalid");
+  await publicGuest.getByRole("button", { name: "Submit RSVP" }).click();
+  await expect(publicGuest.getByRole("main").getByRole("alert")).toHaveText("Enter a valid phone number.");
+  await phone.fill("+1 (202) 555-0100");
   await publicGuest.getByRole("button", { name: "Submit RSVP" }).click();
   await expect(publicGuest.getByText("Dinner table: Orchid")).toBeVisible();
   await publicGuest.reload();

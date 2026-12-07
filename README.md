@@ -78,7 +78,7 @@ Set `PLAYWRIGHT_CHANNEL=chrome` to use a system Chrome install. Leave `E2E_BASE_
 ## Operational behavior
 
 - New events display their shareable URL as soon as the draft is created. Guests can use it after the event is published. Enable or disable **Allow RSVPs from the public event link** in event settings. Events created before this feature start with the option disabled.
-- Guests who RSVP from a public event link enter their name and can return in the same browser to update their response. A confirmed RSVP reserves one place at the chosen table when dinner table selection is enabled.
+- Guests who RSVP from a public event link enter their name and phone number and can return in the same browser to update their response. A confirmed RSVP reserves one place at the chosen table when dinner table selection is enabled.
 - Generated personal invitation links pass the token in a browser URL fragment. The app exchanges it for an event-scoped HttpOnly cookie. The compatibility path containing a token also redirects without the token. Configure any external log drains to redact this compatibility route.
 - Links expire seven days after the scheduled event ends, or seven days after it starts when an end time is absent. Reissuing or revoking a link invalidates the previous token. Workspace or event slug changes require sharing updated URLs.
 - Public updates stop at the RSVP deadline. Organisers can record staff-assisted updates after it, subject to attendance and table capacity, until an event is cancelled or archived. Restricted tables are available through staff assignment.

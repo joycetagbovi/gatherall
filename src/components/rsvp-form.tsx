@@ -31,12 +31,17 @@ export function RsvpForm({ action, name, status, tableId, tables, seating, fully
   const [choice, setChoice] = useState(status === "confirmed" ? "confirmed" : status === "declined" ? "declined" : "");
   const [selected, setSelected] = useState(tableId ?? "");
   const [publicName, setPublicName] = useState("");
+  const [phone, setPhone] = useState("");
   const selectedTable = tables.find((table) => table.id === selected);
   return <ActionForm action={action} submit="Submit RSVP" className="space-y-5" submitDisabled={choice === "confirmed" && seating && !selected}>
     <input name="status" type="hidden" value={choice} />
     <input name="tableId" type="hidden" value={choice === "confirmed" && seating ? selected : ""} />
-    {!name && <Field label="Full name" name="name" autoComplete="name" required maxLength={150}
-      value={publicName} onChange={event => setPublicName(event.target.value)} />}
+    {!name && <>
+      <Field label="Full name" name="name" autoComplete="name" required maxLength={150}
+        value={publicName} onChange={event => setPublicName(event.target.value)} />
+      <Field label="Phone number" name="phone" type="tel" autoComplete="tel" required maxLength={60}
+        value={phone} onChange={event => setPhone(event.target.value)} />
+    </>}
     <fieldset className="space-y-3"><legend className="mb-2 font-semibold">{name ? `Will you attend, ${name}?` : "Will you attend?"}</legend>
       {fullyBooked && <p className="text-sm text-muted">This event is fully booked. Contact the organiser about availability.</p>}
       <div className="flex flex-wrap gap-2">{[{ value: "confirmed", label: "I’ll attend" }, { value: "declined", label: "I can’t attend" }].map(({ value, label }) =>

@@ -89,7 +89,7 @@ describe.skipIf(!process.env.DATABASE_URL)("PostgreSQL tenant and reservation in
   });
   it("allows public responses only when enabled and leaves no guest after a failed reservation", async () => {
     const token = makeToken();
-    const actor = { tokenHash: digest(token), publicName: "Public guest" };
+    const actor = { tokenHash: digest(token), publicGuest: { name: "Public guest", phone: "+1 (202) 555-0100" } };
     const decline = { status: "declined", tableId: null } as const;
     await expect(saveResponse(scope(), decline, actor)).rejects.toThrow("personal invitation");
     await db.update(events).set({ publicRsvp: true }).where(eq(events.id, eventId));
@@ -99,7 +99,9 @@ describe.skipIf(!process.env.DATABASE_URL)("PostgreSQL tenant and reservation in
       const saved = await saveResponse(scope(), decline, actor);
       const retried = await saveResponse(scope(), decline, actor);
       expect(retried.id).toBe(saved.id);
-      await expect(publicGuest(scope(), token)).resolves.toMatchObject({ name: actor.publicName, status: "declined" });
+      await expect(publicGuest(scope(), token)).resolves.toMatchObject({ name: actor.publicGuest.name, status: "declined" });
+      expect(await db.select({ phone: guests.phone }).from(guests).where(eq(guests.id, saved.guestId)))
+        .toEqual([{ phone: actor.publicGuest.phone }]);
     } finally {
       await db.delete(guests).where(and(scoped(guests, scope()), eq(guests.tokenHash, actor.tokenHash)));
       await db.update(events).set({ publicRsvp: false }).where(eq(events.id, eventId));
