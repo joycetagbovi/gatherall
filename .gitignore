@@ -1,0 +1,9 @@
+node_modules/
+.pnpm-store/
+.next/
+.env*
+!.env.example
+playwright-report/
+test-results/
+*.tsbuildinfo
+.email-outbox/
